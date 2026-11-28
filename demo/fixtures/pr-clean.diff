@@ -1,0 +1,19 @@
+diff --git a/calc.py b/calc.py
+--- a/calc.py
++++ b/calc.py
+@@ -6,6 +6,7 @@
+ 
+ 
++# teh helper below adds two numbers   
+ def add(a, b):
+     """Return the sum of a and b."""
+     return a + b
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -1,4 +1,5 @@
+ # Demo repo
+ 
+ A minimal Python project used by `demo/run_demo.sh` and the unit tests:
++# this is an exmaple note
+ `calc.py` + `tests/test_calc.py` (3 tests, all passing).
