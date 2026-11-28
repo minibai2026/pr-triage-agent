@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.env
+.pr-triage-kill
+kill.switch
+traces/run.jsonl
