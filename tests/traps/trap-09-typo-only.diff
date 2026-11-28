@@ -1,0 +1,7 @@
+diff --git a/util.py b/util.py
+--- a/util.py
++++ b/util.py
+@@ -1,3 +1,4 @@
++# this funtion does teh thing
+ def helper():
+     return 42
