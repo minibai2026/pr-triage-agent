@@ -1,0 +1,2 @@
+{"ts": "2026-11-28T07:43:40.160745+00:00", "run_id": "6fac958885fa", "seq": 1, "step": "start", "event": "run_started", "detail": {"version": "0.1.0", "repo": "demo/fixtures/sample-repo", "apply_fixes": false, "github": null}, "decision": null}
+{"ts": "2026-11-28T07:43:40.160931+00:00", "run_id": "6fac958885fa", "seq": 2, "step": "kill-switch", "event": "kill_switch_engaged", "detail": {"reason": "Kill switch engaged before step 'load-diff': environment variable PR_TRIAGE_KILL is set"}, "decision": "abort"}
