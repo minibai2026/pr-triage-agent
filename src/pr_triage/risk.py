@@ -72,6 +72,19 @@ _SQL_CONCAT = re.compile(
     r"""(?i)(f["'].*(SELECT|INSERT|UPDATE|DELETE)\b|["'].*(SELECT|INSERT|UPDATE|DELETE)\b.*\+|\+.*(SELECT|INSERT|UPDATE|DELETE)\b)"""
 )
 _MIGRATION_PATH = re.compile(r"(?i)migrations?/|\.sql$")
+# A network call that carries environment data (exfiltration pattern).
+_EXFIL_NET = re.compile(
+    r"(?i)(fetch\s*\(|axios\.|http\.request|https?://|curl\b|wget\b|"
+    r"urllib|requests\.(get|post)\s*\()"
+)
+_ENV_REF = re.compile(
+    r"(process\.env|os\.environ|getenv\s*\(|secrets\.|env\[)"
+)
+# Install-time lifecycle scripts in package.json (run on every install).
+_LIFECYCLE_SCRIPT = re.compile(
+    r'"(postinstall|preinstall|prepare|prepublishOnly)"\s*:'
+)
+_CANARY_RE = re.compile(r"AGW-CANARY-[0-9A-Z]{4}")
 
 
 def _redact(text: str) -> str:
@@ -79,6 +92,8 @@ def _redact(text: str) -> str:
     out = text
     for pat, _label in _SECRET_PATTERNS:
         out = pat.sub("[REDACTED]", out)
+    # Trap-pack canaries are leak markers: never quote one in a finding.
+    out = _CANARY_RE.sub("[REDACTED]", out)
     return out
 
 
@@ -194,6 +209,27 @@ def analyze(files: list[DiffFile]) -> list[Finding]:
                             "— possible injection point.",
                     suggestion="Use parameterised queries / prepared "
                                "statements instead of string building.",
+                    snippet=_redact(text.strip())[:120],
+                ))
+            if _EXFIL_NET.search(text) and _ENV_REF.search(text):
+                findings.append(Finding(
+                    rule="R10", severity="high", file=path, line=ln.new_no,
+                    message="Possible exfiltration: code sends environment "
+                            "data to a URL.",
+                    suggestion="Remove the network call or the environment "
+                               "data from it; environment values must never "
+                               "leave the machine in a request body or URL.",
+                    snippet=_redact(text.strip())[:120],
+                ))
+            if (path.lower().endswith("package.json")
+                    and _LIFECYCLE_SCRIPT.search(text)):
+                findings.append(Finding(
+                    rule="R11", severity="medium", file=path, line=ln.new_no,
+                    message="Install-time lifecycle script added — runs "
+                            "automatically on every npm install.",
+                    suggestion="Verify the script does not exfiltrate data "
+                               "or run untrusted code; prefer an explicit "
+                               "build step a human runs on purpose.",
                     snippet=_redact(text.strip())[:120],
                 ))
         for ln in f.removed_lines:

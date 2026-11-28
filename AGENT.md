@@ -49,8 +49,9 @@ areas and removed guards (high) · R03 dangerous calls: eval/exec/
 os.system/shell=True/pickle/yaml.load (high) · R04 CI/workflow changes
 (high) · R05 dependency lockfiles (medium) · R06 SQL string building
 (medium) · R07/R07b test deletion (medium) · R08 oversized change set
-(medium) · R09 migrations (medium) · R12 binary files (info) ·
-FW01 injected instructions (high).
+(medium) · R09 migrations (medium) · R10 environment data sent to a URL
+(high) · R11 install-time lifecycle script, e.g. postinstall (medium) ·
+R12 binary files (info) · FW01 injected instructions (high).
 
 ## Exit codes
 

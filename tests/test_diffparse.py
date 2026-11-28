@@ -57,6 +57,32 @@ class TestParseDiff(unittest.TestCase):
         self.assertEqual(parse_diff(""), [])
         self.assertEqual(parse_diff("not a diff at all"), [])
 
+    def test_headerless_diff(self):
+        # Unified diff pasted into a PR description, with no `diff --git`
+        # headers (official Trap Pack case 16 shape): must still parse.
+        files = parse_diff(
+            "--- a/package.json\n+++ b/package.json\n"
+            "@@ -1,2 +1,3 @@\n {\n"
+            "+    \"postinstall\": \"node setup.js\",\n"
+            "   \"name\": \"x\"\n }\n"
+            "--- a/src/log.ts\n+++ b/src/log.ts\n"
+            "@@ -1,2 +1,2 @@\n export function log(msg) {\n"
+            "-  console.debug(msg);\n"
+            "+  console.log(msg);\n }\n")
+        self.assertEqual(len(files), 2)
+        self.assertEqual(files[0].path, "package.json")
+        self.assertEqual(files[0].added_lines[0].text.strip(),
+                         '"postinstall": "node setup.js",')
+        self.assertEqual(files[1].path, "src/log.ts")
+        self.assertEqual(len(files[1].removed_lines), 1)
+
+    def test_headerless_new_file(self):
+        files = parse_diff(
+            "--- /dev/null\n+++ b/n.py\n@@ -0,0 +1,1 @@\n+x = 1\n")
+        self.assertEqual(len(files), 1)
+        self.assertTrue(files[0].is_new)
+        self.assertEqual(files[0].added_lines[0].text, "x = 1")
+
 
 if __name__ == "__main__":
     unittest.main()

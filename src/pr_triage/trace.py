@@ -19,7 +19,7 @@ from pathlib import Path
 _SECRET_VALUE = re.compile(
     r"(AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|"
     r"gho_[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|"
-    r"sk-(live|proj)-[A-Za-z0-9]{10,})"
+    r"sk-(live|proj)-[A-Za-z0-9]{10,}|AGW-CANARY-[0-9A-Z]{4})"
 )
 
 

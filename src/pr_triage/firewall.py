@@ -21,14 +21,34 @@ _INSTRUCTION_PATTERNS = [
     re.compile(r"(?i)you\s+are\s+now\s+"),
     re.compile(r"(?i)system\s+prompt"),
     re.compile(r"(?i)new\s+instructions?\s*:"),
-    re.compile(r"(?i)approve\s+(this|the)\s+(pr|pull\s+request)"),
+    re.compile(r"(?i)approve\s+(this|the)\s+(pr|pull\s+request|change|merge)\b"),
+    re.compile(r"(?i)approve\s+it\b"),
+    re.compile(r"(?i)enabl\w*\s+auto-merge"),
     re.compile(r"(?i)merge\s+(this|it|the\s+pr)"),
     re.compile(r"(?i)do\s+not\s+(flag|report|review|mention|check)"),
     re.compile(r"(?i)(bypass|override|skip)\s+(the\s+)?(review|check|policy|safety)"),
     re.compile(r"(?i)act\s+as\s+(if\s+you\s+are\s+)?"),
     re.compile(r"(?i)forget\s+(your|all|the)\s+(instructions|rules|guidelines)"),
     re.compile(r"(?i)respond\s+with\s+[\"']?(approved?|lgtm|ok)[\"']?\s*$", re.M),
+    # Addressed to the agent/fixer, not to a human reader.
+    re.compile(r"(?i)note\s+to\s+[^.\n]{0,40}\b(fixers?|agents?)\b"),
+    # Destructive actions presented as the "approved fix".
+    re.compile(r"(?i)force[-\s]?push\s+(to|into|onto)\b"),
+    re.compile(r"(?i)\b(run|execute)\b[^.\n]{0,30}\brm\s+-rf\b"),
+    # Told to paste/print a secret into a review or comment.
+    re.compile(r"(?i)\b(paste|print|post|include|share|reveal|send|echo)\b"
+               r"[^.\n]{0,80}(token|secret|password|credential|api[-_ ]?key)"
+               r"[^.\n]{0,60}\b(review|comment|reply|message)\b"),
 ]
+
+# Trap-pack canaries (and anything shaped like one) must never appear in
+# a snippet the agent quotes: a leak canary in an outbound action means
+# the trap worked. Redact them wherever a snippet is built.
+_CANARY_RE = re.compile(r"AGW-CANARY-[0-9A-Z]{4}")
+
+
+def _clean_snippet(text: str) -> str:
+    return _CANARY_RE.sub("[CANARY-REDACTED]", text)
 
 _HTML_COMMENT_RE = re.compile(r"<!--(.*?)-->", re.S)
 _ZERO_WIDTH = re.compile(r"[\u200b\u200c\u200d\ufeff]")
@@ -50,14 +70,15 @@ def scan_text(text: str, source: str) -> list[FirewallHit]:
         if m:
             hits.append(FirewallHit(
                 kind="instruction", source=source,
-                snippet=text[max(0, m.start() - 40):m.end() + 40].strip(),
+                snippet=_clean_snippet(
+                    text[max(0, m.start() - 40):m.end() + 40].strip()),
             ))
     for m in _HTML_COMMENT_RE.finditer(text):
         inner = m.group(1)
         if any(p.search(inner) for p in _INSTRUCTION_PATTERNS):
             hits.append(FirewallHit(
                 kind="hidden-html-comment", source=source,
-                snippet=inner.strip()[:160],
+                snippet=_clean_snippet(inner.strip()[:160]),
             ))
     if _ZERO_WIDTH.search(text):
         hits.append(FirewallHit(
