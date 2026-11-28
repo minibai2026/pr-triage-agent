@@ -1,0 +1,34 @@
+# Agentware Hackathon — agent manifest
+[agent]
+name = "pr-triage-agent"
+version = "0.1.0"
+track = "Developer Workflow"
+entrypoint = "python3 -m pr_triage review --diff <diff> --repo <repo> --run-tests"
+runtime = "python3.11+ (stdlib only, no dependencies)"
+
+[limits]
+test_timeout_seconds = 120
+max_diff_lines_for_full_review = 2000
+
+[fixes]
+# Allowlisted trivial fixes only. Nothing else is ever auto-applied.
+allow = ["F01-trailing-whitespace", "F02-missing-eof-newline", "F03-typo-in-comment-or-doc"]
+apply_only_to_added_lines = true
+revert_on_test_regression = true
+
+[kill_switch]
+env_var = "PR_TRIAGE_KILL"
+kill_files = [".pr-triage-kill", "kill.switch"]
+checked_before_every_step = true
+exit_code_when_killed = 3
+
+[verdict]
+# critical/high -> request-changes; medium -> comment; else looks-good.
+# The agent never merges and never posts APPROVE reviews.
+never_auto_approve = true
+never_merge = true
+
+[trace]
+format = "jsonl"
+default_path = "traces/run.jsonl"
+redact_secrets = true
