@@ -96,8 +96,9 @@ def propose_fixes(repo_dir: str | Path,
                     fixes.append(ProposedFix(
                         rule="F03", file=rel, line=idx, before=body,
                         after=fixed))
-        # F02: missing trailing newline on a new/changed file
-        if lines and not lines[-1].endswith("\n"):
+        # F02: missing trailing newline on a new/changed file — only when
+        # the file's last line is itself one of the PR's added lines.
+        if lines and len(lines) in wanted and not lines[-1].endswith("\n"):
             fixes.append(ProposedFix(
                 rule="F02", file=rel, line=len(lines),
                 before=lines[-1].rstrip("\n"),

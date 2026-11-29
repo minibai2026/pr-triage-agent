@@ -21,6 +21,8 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
+from .trace import redact
+
 DEFAULT_TIMEOUT_S = 120
 
 
@@ -40,6 +42,7 @@ class TestResult:
             "passed": self.passed,
             "returncode": self.returncode,
             "summary": self.summary,
+            "output_tail": redact(self.output_tail),
         }
 
 
@@ -52,8 +55,10 @@ def detect_command(repo_dir: str | Path) -> str | None:
                 return "npm test"
         except (OSError, ValueError):
             pass
-    if (repo / "tests").is_dir() or (repo / "test").is_dir():
+    if (repo / "tests").is_dir():
         return "python3 -m unittest discover -s tests -v"
+    if (repo / "test").is_dir():
+        return "python3 -m unittest discover -s test -v"
     if (repo / "pytest.ini").exists() or (repo / "pyproject.toml").exists():
         return "python3 -m pytest -q"
     return None
@@ -82,7 +87,9 @@ def run_tests(repo_dir: str | Path,
                           returncode=None,
                           summary="No test command detected in this repo.")
     env = {
-        "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+        # Fixed PATH: never inherit the operator's PATH — a malicious
+        # entry could otherwise hijack `python3` via a planted binary.
+        "PATH": "/usr/bin:/bin:/usr/local/bin",
         "HOME": os.environ.get("HOME", "/tmp"),
         "PYTHONDONTWRITEBYTECODE": "1",
         "CI": "true",

@@ -84,6 +84,23 @@ class TestRisk(unittest.TestCase):
             "@@ -1,1 +1,2 @@\n def h():\n+    # a harmless comment\n")
         self.assertEqual(fds, [])
 
+    def test_new_secret_patterns_are_critical(self):
+        # ghs_/ghu_/glpat-/JWT (red-team 2026-11-29): same R01 treatment
+        # as the older token shapes.
+        for value in (
+            "ghs_abcdefghij0123456789ABCD",
+            "ghu_abcdefghij0123456789ABCD",
+            "glpat-abcdefghij0123456789",
+            "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJVadQssw5c",
+        ):
+            fds = findings_for(
+                'diff --git a/c.py b/c.py\n--- a/c.py\n+++ b/c.py\n'
+                '@@ -0,0 +1,1 @@\n+TOKEN = "' + value + '"\n')
+            self.assertTrue(
+                any(f.rule == "R01" and f.severity == "critical"
+                    for f in fds), value)
+            self.assertTrue(all(value not in f.snippet for f in fds), value)
+
     def test_verdict(self):
         self.assertEqual(verdict_for([]), "looks-good")
         fds = findings_for(

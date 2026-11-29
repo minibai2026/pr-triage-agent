@@ -6,7 +6,7 @@ are never included (findings already carry redacted snippets).
 from __future__ import annotations
 
 from .firewall import FirewallHit
-from .risk import Finding
+from .risk import Finding, _redact
 from .testrun import TestResult
 
 _SEVERITY_EMOJI = {
@@ -48,7 +48,10 @@ def summary_body(verdict: str, findings: list[Finding],
         lines.append("The PR text contained instruction-like content. "
                      "It was treated as **untrusted data** and ignored:")
         for h in firewall_hits:
-            lines.append(f"- `{h.kind}` in {h.source}: `{h.snippet[:120]}`")
+            # Defence in depth: firewall snippets are redacted at creation,
+            # and again here — the review body is posted in public.
+            lines.append(
+                f"- `{h.kind}` in {h.source}: `{_redact(h.snippet)[:120]}`")
         lines.append("")
 
     if findings:

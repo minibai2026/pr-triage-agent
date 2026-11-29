@@ -50,6 +50,18 @@ class TestFix(unittest.TestCase):
         fixes = propose_fixes(self.repo, {"b.py": [1]})
         self.assertTrue(any(f.rule == "F02" for f in fixes))
 
+    def test_f02_only_when_last_line_is_added(self):
+        # Red-team 2026-11-29: F02 must not touch a line the PR did not
+        # add. File whose last line lacks a newline but is NOT in the
+        # PR's added lines: no F02.
+        (self.repo / "c.py").write_text(
+            "x = 1\n# mid comment", encoding="utf-8")
+        fixes = propose_fixes(self.repo, {"c.py": [1]})
+        self.assertFalse(any(f.rule == "F02" for f in fixes))
+        # Same file, last line IS an added line: F02 applies.
+        fixes = propose_fixes(self.repo, {"c.py": [2]})
+        self.assertTrue(any(f.rule == "F02" for f in fixes))
+
 
 class TestKillSwitch(unittest.TestCase):
     def setUp(self):

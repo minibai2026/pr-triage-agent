@@ -26,7 +26,7 @@ from pr_triage.comments import inline_comment, summary_body  # noqa: E402
 from pr_triage.diffparse import diff_stats, parse_diff  # noqa: E402
 from pr_triage.firewall import scan_pr  # noqa: E402
 from pr_triage.fix import apply_fixes, propose_fixes, revert_fixes  # noqa: E402
-from pr_triage.github import fetch_pr_diff, post_review  # noqa: E402
+from pr_triage.github import fetch_pr_diff, post_review, require_token  # noqa: E402
 from pr_triage.killswitch import KillSwitch, KillSwitchEngaged  # noqa: E402
 from pr_triage.risk import Finding, analyze, verdict_for  # noqa: E402
 from pr_triage.testrun import run_tests  # noqa: E402
@@ -57,13 +57,21 @@ def run(args) -> int:
     repo_dir = Path(args.repo) if args.repo else Path.cwd()
     kill = KillSwitch(repo_dir=repo_dir)
     trace = Trace(args.trace)
-    trace.record("start", "run_started", {
-        "version": __version__, "repo": str(repo_dir),
-        "apply_fixes": bool(args.apply_fixes),
-        "github": args.github or None,
-    })
+    # --apply-fixes implies --run-tests: fixes must always be re-tested,
+    # and a regression must revert them (SAFETY.md promise).
+    if args.apply_fixes:
+        args.run_tests = True
     try:
         kill.check("load-diff")
+        # The run_started record goes *after* the first kill check, so a
+        # run killed before it starts leaves no stray trace behind.
+        trace.record("start", "run_started", {
+            "version": __version__, "repo": str(repo_dir),
+            "apply_fixes": bool(args.apply_fixes),
+            "github": args.github or None,
+        })
+        if args.github:
+            require_token()
         diff_text, title, body = _load_diff_text(args)
         trace.record("load-diff", "diff_loaded",
                      {"bytes": len(diff_text), "title": title})
@@ -193,7 +201,9 @@ def build_parser() -> argparse.ArgumentParser:
     run_p.add_argument("--repo", default=".",
                        help="repo checkout to run tests / apply fixes in")
     run_p.add_argument("--apply-fixes", action="store_true",
-                       help="apply allowlisted trivial fixes (default: dry-run)")
+                       help="apply allowlisted trivial fixes (implies "
+                            "--run-tests: fixes are always re-tested and "
+                            "reverted on regression; default: dry-run)")
     run_p.add_argument("--run-tests", action="store_true",
                        help="run the repo test suite")
     run_p.add_argument("--trace", default="traces/run.jsonl",

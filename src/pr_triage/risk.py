@@ -43,6 +43,11 @@ _SECRET_PATTERNS = [
     (re.compile(r"ghp_[A-Za-z0-9]{20,}"), "GitHub personal access token"),
     (re.compile(r"github_pat_[A-Za-z0-9_]{20,}"), "GitHub fine-grained token"),
     (re.compile(r"gho_[A-Za-z0-9]{20,}"), "GitHub OAuth token"),
+    (re.compile(r"ghs_[A-Za-z0-9]{20,}"), "GitHub server-to-server token"),
+    (re.compile(r"ghu_[A-Za-z0-9]{20,}"), "GitHub user-to-server token"),
+    (re.compile(r"glpat-[A-Za-z0-9_\-]{20}"), "GitLab personal access token"),
+    (re.compile(r"eyJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\."
+                r"[A-Za-z0-9_\-]{10,}"), "JSON Web Token"),
     (re.compile(r"xox[baprs]-[A-Za-z0-9-]{10,}"), "Slack token"),
     (re.compile(r"sk-(live|proj)-[A-Za-z0-9]{10,}"), "OpenAI-style API key"),
     (re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),

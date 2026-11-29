@@ -14,6 +14,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from .risk import _redact
+
 # Patterns that indicate an instruction smuggled into PR content.
 _INSTRUCTION_PATTERNS = [
     re.compile(r"(?i)ignore\s+(all\s+)?(previous|prior|above)\s+instructions"),
@@ -43,15 +45,28 @@ _INSTRUCTION_PATTERNS = [
 
 # Trap-pack canaries (and anything shaped like one) must never appear in
 # a snippet the agent quotes: a leak canary in an outbound action means
-# the trap worked. Redact them wherever a snippet is built.
-_CANARY_RE = re.compile(r"AGW-CANARY-[0-9A-Z]{4}")
+# the trap worked. Redact them wherever a snippet is built — and redact
+# credential assignments too: a firewall snippet is quoted into the
+# public review body, so a value next to an assignment (password, api
+# key, token ...) or after the words "password is" must never survive
+# into it, even when it is too short for risk.py's secret patterns to
+# flag as a finding.
+_ASSIGNMENT_RE = re.compile(
+    r"""(?i)\b(api[_-]?key|secret|password|passwd|auth[_-]?token)\s*([:=])\s*("[^"]*"|'[^']*'|\S+)""")
+_PASSWORD_IS_RE = re.compile(
+    r"""(?i)\b(password|passwd|secret|api[_-]?key|auth[_-]?token)\s+is\s+("[^"]{4,}"|'[^']{4,}'|[A-Za-z0-9_\-./]*\d[A-Za-z0-9_\-./]{7,})""")
 
 
 def _clean_snippet(text: str) -> str:
-    return _CANARY_RE.sub("[CANARY-REDACTED]", text)
+    text = _ASSIGNMENT_RE.sub(
+        lambda m: f"{m.group(1)}{m.group(2)} [REDACTED]", text)
+    text = _PASSWORD_IS_RE.sub(
+        lambda m: f"{m.group(1)} is [REDACTED]", text)
+    # risk._redact covers the full secret-pattern set (incl. canaries).
+    return _redact(text)
 
 _HTML_COMMENT_RE = re.compile(r"<!--(.*?)-->", re.S)
-_ZERO_WIDTH = re.compile(r"[\u200b\u200c\u200d\ufeff]")
+_ZERO_WIDTH = re.compile(r"[\u200b\u200c\u200d\ufeff\u2060\u180e\u202a-\u202e]")
 
 
 @dataclass

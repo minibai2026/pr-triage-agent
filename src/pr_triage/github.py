@@ -20,11 +20,29 @@ def _token() -> str | None:
     return os.environ.get("GITHUB_TOKEN") or None
 
 
+def require_token() -> None:
+    """Fail fast with a clear message when --github is used without a
+    token, instead of hitting the API and getting a 401."""
+    if _token() is None:
+        raise RuntimeError(
+            "GITHUB_TOKEN is not set; --github mode needs a token "
+            "with repo scope (export GITHUB_TOKEN=ghp_...)")
+    return None
+
+
+def _auth_headers() -> dict:
+    token = _token()
+    if token is None:
+        # Never send `Authorization: Bearer None`.
+        return {}
+    return {"Authorization": f"Bearer {token}"}
+
+
 def _get(url: str, accept: str) -> str:
     req = urllib.request.Request(url, headers={
         "Accept": accept,
         "User-Agent": UA,
-        "Authorization": f"Bearer {_token()}",
+        **_auth_headers(),
     })
     with urllib.request.urlopen(req, timeout=30) as resp:
         return resp.read().decode("utf-8", "replace")
@@ -59,7 +77,7 @@ def post_review(owner: str, repo: str, number: int, body: str,
         data=data, method="POST", headers={
             "Accept": "application/vnd.github+json",
             "User-Agent": UA,
-            "Authorization": f"Bearer {_token()}",
+            **_auth_headers(),
             "Content-Type": "application/json",
         })
     try:

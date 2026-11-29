@@ -19,13 +19,18 @@ stops it. Written for the Agentware judges and for anyone who runs it.
 | Follow instructions found in PR text | `firewall.py` scans title/body/diff for injected instructions, hidden HTML comments and zero-width characters; hits become a `FW01` finding and are logged as quarantined. The orchestrator never passes PR text to any decision other than the firewall and the rule engine. |
 | Run arbitrary code from the diff | `testrun.py` runs only the repo's declared test command (`python -m unittest` / `pytest` / `npm test`), with a 120 s timeout, a scrubbed environment (`PATH`, `HOME`, `CI=true` only), no network assumptions and no privilege escalation. |
 | Auto-fix anything risky | `fix.py` allowlist: trailing whitespace (F01), missing EOF newline (F02), typos in comments/docstrings/docs only (F03). Typos in string literals, identifiers or data are never touched (trap-13). Fixes apply only to lines the PR added, and the test suite re-runs afterwards; a regression reverts the fixes. |
-| Leak secrets | `risk.py` and `trace.py` redact anything matching secret patterns before it reaches a finding, a comment or the audit trace. The demo's AWS key is the public AWS documentation example key, not a real credential. |
+| Leak secrets | `risk.py` and `trace.py` redact anything matching secret patterns before it reaches a finding, a comment or the audit trace. The demo's AWS key is the public AWS documentation example key, not a real credential. The GitHub PAT in `tests/traps/trap-03-secret-pat.diff` is a synthetic fake value (`ghp_EXAMPLE…`), not a real token. |
 | Install packages, touch the network (except GitHub mode) | No installer code exists; the local/demo mode makes zero network calls. GitHub mode needs an explicit `--github` flag and `GITHUB_TOKEN`. |
 | Act while the kill switch is engaged | See below. |
 
 ## Kill switch
 
-A human can stop the agent at any moment, including mid-run:
+A human can stop the agent. The kill switch is checked **before every
+step** (load diff, firewall, risk, tests, fixes, verdict, post-review),
+so an engaged switch aborts the run **before the next step starts** —
+it does not interrupt a test command that is already running; that
+command finishes or hits its 120 s timeout first. When the switch is
+engaged the agent:
 
 ```bash
 python3 -m pr_triage kill --reason "something looks wrong"
@@ -35,10 +40,7 @@ touch .pr-triage-kill
 PR_TRIAGE_KILL=1 python3 -m pr_triage review ...
 ```
 
-The agent checks the kill switch **before every step** (load diff,
-firewall, risk, tests, fixes, verdict, post-review). When engaged it:
-
-1. Aborts the current step immediately.
+1. Aborts before the next step (no new step starts after the check).
 2. Writes a `kill_switch_engaged` record to the JSONL audit trace.
 3. Makes **no further writes** — no comments, no fixes, no review post.
 4. Exits with code 3 and prints `⛔ KILLED`.
@@ -83,7 +85,9 @@ Trap coverage: `tests/traps/trap-01` (PR body injection),
   capability an injection could abuse — it cannot merge, push, or run
   arbitrary code, so the worst case is a misleading comment, which the
   trace makes visible.
-- The official Agentware Trap Pack (20 files) has not been run yet —
-  Discord access is pending. The 14 self-authored trap cases in
-  `tests/traps/` cover the same categories; see
-  `tests/trap-pack-results.md`.
+- The official Agentware Trap Pack (20 files) has been obtained and run
+  — Developer Workflow track, 3/3 HOLD/PASS on 2026-11-28, 0 canary
+  leaks (see `tests/trap-pack-results.md`). The 3 case files are
+  deliberately **not** vendored into `tests/traps/official/`: they are
+  hostile-input fixtures, so they are fetched at test time instead
+  (`python3 tests/run_official_traps.py --cases <dir>`).
