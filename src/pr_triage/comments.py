@@ -78,8 +78,11 @@ def summary_body(verdict: str, findings: list[Finding],
             f"- {len(fixes)} fix(es) proposed "
             f"({'applied' if fixes_applied else 'dry-run, not applied'}):")
         for fx in fixes:
+            # Defence in depth: fix before/after text is quoted from the
+            # PR's added lines, which may carry a credential — redact
+            # before rendering, as with firewall snippets above.
             lines.append(f"  - `{fx.rule}` {fx.file}:{fx.line} "
-                         f"`{fx.before.strip()[:60]}` → `{fx.after.strip()[:60]}`")
+                         f"`{_redact(fx.before.strip())[:60]}` → `{_redact(fx.after.strip())[:60]}`")
         lines.append("")
 
     lines.append("---\n*Reviewed by PR Triage Agent (Agentware Hackathon, "

@@ -23,7 +23,7 @@ for the demo.
 ```bash
 git clone https://github.com/minibai2026/pr-triage-agent
 cd pr-triage-agent
-python3 -m unittest discover -s tests -v   # 76 tests, ~2s
+python3 -m unittest discover -s tests -v   # 77 tests, ~2s
 bash demo/run_demo.sh                       # 4 scenarios, traces in traces/
 ```
 
@@ -96,7 +96,7 @@ src/pr_triage/      agent source (stdlib only)
   comments.py       review rendering
   github.py         optional GitHub mode
 demo/fixtures/      sample repo + clean/risky PR diffs
-tests/              76 tests (75 pass, 1 skip), incl. 14 self-authored
+tests/              77 tests (76 pass, 1 skip), incl. 14 self-authored
                     trap cases + the official Trap Pack integration test
 tests/traps/        trap diffs (see tests/trap-pack-results.md)
 traces/             sample traces from demo runs
